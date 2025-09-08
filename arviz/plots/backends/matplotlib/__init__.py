@@ -77,7 +77,19 @@ def matplotlib_kwarg_dealiaser(args, kind):
         "contour": mpl.contour.ContourSet,
         "pcolormesh": mpl.collections.QuadMesh,
     }
-    return normalize_kwargs(args, getattr(matplotlib_kwarg_dealiaser_dict[kind], "_alias_map", {}))
+    result = normalize_kwargs(
+        args, getattr(matplotlib_kwarg_dealiaser_dict[kind], "_alias_map", {})
+    )
+
+    # Special case. normalize_kwargs converts linewidths to linewidth because
+    # the ContourSet alias map contains `"linewidth": ["linewidths", "lw"]`.
+    # However matplotlib's contour function expects `linewidths`. This causes
+    # matplotlib to issue warnings about unused parameters, and linewidths do
+    # not get affected when the user passes `linewidths`.
+    if kind == "contour" and args is not None and "linewidth" in result:
+        result["linewidths"] = result.pop("linewidth")
+
+    return result
 
 
 def dealiase_sel_kwargs(kwargs, prop_dict, idx):
